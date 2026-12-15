@@ -1,2 +1,2 @@
 /* 組別清單：新增組別時，放一個 data/<代號>.js，再把代號加進這裡（順序就是上方按鈕順序）。 */
-window.HIKE={list:["g1","g2"],groups:{}};
+window.HIKE={list:["g1","g2","g3","g4"],groups:{}};

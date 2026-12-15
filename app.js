@@ -217,6 +217,7 @@ function hiker(x,y,k,shirt,ph,walking,night,face){
 }
 const xy=(p)=>project(W(p[0],p[1],routeY(p)));
 /* ALL mode: one hiker per group, each with its own shirt, hat and name tag */
+const lum=c=>{const v=[1,3,5].map(i=>parseInt(c.slice(i,i+2),16)/255);return .2126*v[0]+.7152*v[1]+.0722*v[2]};
 function drawGroups(s){
  const finish=GROUPS.map(g=>g.days[day].wp.at(-1));
  shared.forEach((w,i)=>{const q=xy([w.x,w.y,w.z]),end=i===0||finish.some(f=>Math.hypot(f.x-w.x,f.y-w.y)<60);flag(q[0],q[1],w.t<=T?(day?'#0aa0d8':'#ff6a2a'):'#f6f1dc',end,(anim?now:0)*5+i)});
@@ -231,7 +232,7 @@ function drawGroups(s){
   fc.font='800 14px sans-serif';fc.textAlign='center';fc.textBaseline='middle';
   const ws2=c.map(m=>fc.measureText(m.g.name).width+16),total=ws2.reduce((a,v)=>a+v+3,-3),ty=Math.min(...c.map(m=>m.y))-46*size-22;
   let left=c.reduce((a,m)=>a+m.x,0)/c.length-total/2;
-  c.forEach((m,k)=>{fc.fillStyle=m.g.color;fc.beginPath();fc.roundRect(left,ty-11,ws2[k],22,11);fc.fill();fc.strokeStyle='#fff';fc.lineWidth=2;fc.stroke();fc.fillStyle='#fff';fc.fillText(m.g.name,left+ws2[k]/2,ty+1);left+=ws2[k]+3});
+  c.forEach((m,k)=>{fc.fillStyle=m.g.color;fc.beginPath();fc.roundRect(left,ty-11,ws2[k],22,11);fc.fill();fc.strokeStyle='#fff';fc.lineWidth=2;fc.stroke();fc.fillStyle=lum(m.g.color)>.45?'#23402c':'#fff';fc.fillText(m.g.name,left+ws2[k]/2,ty+1);left+=ws2[k]+3});
  });
 }
 /* north indicator: a little wooden compass lying flat like the model, so it turns and tilts with the view */
@@ -280,7 +281,7 @@ function arrive(w,group){const b=$('#banner'),ws=(group?group.days:D)[day].wp,la
  /* in ALL mode several groups can arrive close together: keep each message for its own time */
  const at=performance.now();news=group?news.filter(m=>m.until>at):[];
  news.push({until:at+ms,text:`${last?'🎉 '+(group?group.name+' ':'')+'完成':'🚩 '+(group?group.name+' ':'')+'抵達'} ${w.n}・${w.z} m・${hm(w.t)}`});news=news.slice(-GROUPS.length);
- b.textContent=news.map(m=>m.text).join('\n');b.classList.add('show');clearTimeout(bt);bt=setTimeout(()=>b.classList.remove('show'),ms);
+ b.textContent=news.map(m=>m.text).join('\n');b.classList.toggle('multi',all);b.classList.add('show');clearTimeout(bt);bt=setTimeout(()=>b.classList.remove('show'),ms);
  if(!anim||!MVP)return;const q=project(W(w.x,w.y,routeY([w.x,w.y,w.z])));for(let i=0;i<(last?220:60);i++){const a=-Math.random()*Math.PI,v=80+Math.random()*(last?380:240);confetti.push({x:q[0],y:q[1]-20,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:Math.random()*6,vr:Math.random()*14-7,life:1.2+Math.random(),c:group&&i%2?group.color:['#ff6a2a','#f2b320','#2f86c9','#4aa35a','#e85a9b'][i%5]})}}
 /* labels */
 let tags=[];
@@ -318,8 +319,8 @@ function placeTags(pos){
 /* ---- time ---- */
 function drawMini(){
  const c=$('#mini').getContext('2d'),P=D[day].pts,w=700,h=220;c.clearRect(0,0,w,h);
- const x=m=>10+(m-300)/1020*(w-20),y=z=>h-24-(z-150)/1350*(h-40);
- c.fillStyle='#3f5a6f22';c.fillRect(x(300),0,x(390)-x(300),h-24);c.fillRect(x(1025),0,x(1320)-x(1025),h-24);
+ const x=m=>10+(m-300)/1080*(w-20),y=z=>h-24-(z-150)/1350*(h-40);
+ c.fillStyle='#3f5a6f22';c.fillRect(x(300),0,x(390)-x(300),h-24);c.fillRect(x(1025),0,x(1380)-x(1025),h-24);
  const path=()=>{c.beginPath();P.forEach((p,i)=>i?c.lineTo(x(p[3]),y(p[2])):c.moveTo(x(p[3]),y(p[2])))};
  path();c.strokeStyle='#a9bda0';c.lineWidth=3;c.stroke();
  c.save();c.beginPath();c.rect(0,0,x(T),h);c.clip();path();c.strokeStyle=day?'#0b8fc4':'#e85a1e';c.lineWidth=6;c.stroke();c.restore();
@@ -329,7 +330,7 @@ function drawMini(){
 }
 const dayOf=()=>all?{t0:Math.min(...GROUPS.map(g=>g.days[day].t0)),t1:Math.max(...GROUPS.map(g=>g.days[day].t1))}:D[day];
 function setT(t){
- T=Math.max(300,Math.min(1320,t));
+ T=Math.max(300,Math.min(1380,t));
  if(all){const s=skyAt(T);$('#tl').value=T;$('#clock').textContent=hm(T);$('#sky').textContent=s.label;$('#where').textContent=`${DN[day]}・同一時刻各組位置`;
   $('#legend').innerHTML=GROUPS.map(g=>{const p=posIn(g.days,day,T),d=g.days[day];return`<div><i style="background:${g.color}"></i><b>${g.name}</b><span>${p.km.toFixed(2)} 公里</span><small>${p.state==='當日結束'?hm(d.t1)+' 已完成':p.state==='尚未出發'?hm(d.t0)+' 出發':'行進中・海拔 '+Math.round(p.p[2])+' 公尺'}</small></div>`}).join('');dirty=true;return}
  $('#legend').innerHTML='';
@@ -455,7 +456,7 @@ $$('[data-day]').forEach(b=>b.onclick=()=>{setPlay(false);setDay(+b.dataset.day)
 $('#play').onclick=()=>{const d=dayOf();if(!playing&&(T>=d.t1||T<d.t0))setT(d.t0);setPlay(!playing);if(playing){growT0=-1;grow=topY()+1}};
 $('#next').onclick=()=>{const w=D[day].wp.find(w=>w.t>T+.5);if(w){setT(w.t);arrive(w)}};
 $('#prev').onclick=()=>{const w=[...D[day].wp].reverse().find(w=>w.t<T-.5);if(w)setT(w.t)};
-$('#mini').onclick=e=>{const r=e.target.getBoundingClientRect();setT(Math.round(300+((e.clientX-r.left)/r.width*700-10)/680*1020))};
+$('#mini').onclick=e=>{const r=e.target.getBoundingClientRect();setT(Math.round(300+((e.clientX-r.left)/r.width*700-10)/680*1080))};
 $('main').onclick=e=>{const r=e.target.closest('[data-j]');if(!r)return;const[n,t]=r.dataset.j.split(',').map(Number);setPlay(false);setDay(n,t);$('#hero').scrollIntoView({behavior:'smooth'})};
 const redo=()=>{dirty=true};
 $('#zi').onclick=()=>{zoom=Math.min(3.5,zoom*1.3);redo()};$('#zo').onclick=()=>{zoom=Math.max(.6,zoom/1.3);redo()};
