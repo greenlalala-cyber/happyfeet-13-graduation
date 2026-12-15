@@ -288,18 +288,32 @@ let tags=[];
 let shared=[];
 function sharedWps(){const out=[];
  GROUPS.forEach((g,i)=>g.days[day].wp.forEach(w=>{const c=out.find(c=>!c.has.has(i)&&Math.hypot(c.x-w.x,c.y-w.y)<(c.names.has(w.n)?150:60));
-  if(c){c.has.add(i);c.names.add(w.n);c.t=Math.min(c.t,w.t)}else out.push({x:w.x,y:w.y,z:w.z,t:w.t,has:new Set([i]),names:new Set([w.n])})}));
+  if(c){c.has.add(i);c.own.add(w);c.names.add(w.n);c.t=Math.min(c.t,w.t)}else out.push({x:w.x,y:w.y,z:w.z,t:w.t,has:new Set([i]),own:new Set([w]),names:new Set([w.n])})}));
  out.forEach(c=>c.n=[...c.names].join('／'));
  /* same name at two different places (e.g. two finish lines): say whose it is */
  const twice=out.filter(c=>out.some(d=>d!==c&&d.n===c.n));twice.forEach(c=>c.n+=`（${[...c.has].map(i=>GROUPS[i].name).join('、')}）`);return out.sort((a,b)=>a.t-b.t);
 }
 function makeTags(){const box=$('#labels');box.innerHTML='';shared=all?sharedWps():[];tags=(all?shared:D[day].wp).map(w=>{const b=document.createElement('button');b.className='tag';b.innerHTML=`${w.n}<small>${w.z} m</small>`;b.onclick=()=>{setT(w.t);if(!all)arrive(w)};box.appendChild(b);return{el:b,w}})}
 function placeTags(pos){
+ /* only the next waypoint is labelled (one per group in ALL); flags stay for every point */
+ const ahead=ws=>ws.find(w=>w.t>T),next=all?GROUPS.map(g=>ahead(g.days[day].wp)):[ahead(D[day].wp)];
  const used=[],major=['C','教官協助','E','H1','I3','L1'],heads=(all?GROUPS.map(g=>posIn(g.days,day,T).p):[pos.p]).map(xy),order=[0,tags.length-1,...tags.map((t,i)=>i).filter(i=>major.includes(tags[i].w.n)),...tags.map((t,i)=>i)],done=new Set(),wide=innerWidth>900;
  for(const i of order){if(done.has(i))continue;done.add(i);const t=tags[i],q=project(W(t.w.x,t.w.y,routeY([t.w.x,t.w.y,t.w.z]))),w=t.el.offsetWidth||80,low=heads.some(h=>Math.abs(h[0]-q[0])<70&&Math.abs(h[1]-q[1])<50),y=low?q[1]+44:q[1]-30;
-  t.el.classList.toggle('below',low); /* hikers standing here: put the label under their feet */
-  const hit=!showTags||grow<topY()||used.some(u=>Math.abs(u[0]-q[0])<(u[2]+w)/2+4&&Math.abs(u[1]-y)<28)||y<40||(wide&&((q[0]>vw-330&&y<460)||q[1]>vh-130||(q[0]<320&&y<140)));
-  t.el.style.visibility=hit?'hidden':'visible';t.el.style.left=q[0]+'px';t.el.style.top=q[1]+'px';if(!hit)used.push([q[0],y,w])}
+  /* hikers standing here: put the label under their feet (.below) */
+  const isNext=all?next.some(w=>t.w.own.has(w)):next.includes(t.w);
+  /* a label that has appeared stays at least 2.5 seconds, even if the point is passed sooner */
+  const at=performance.now(),linger=!isNext&&t.since&&at-t.since<2500;
+  if(!showTags||grow<topY()||!(isNext||linger)){t.el.style.visibility='hidden';t.since=0;continue}
+  if(!t.since)t.since=at;if(linger)dirty=true; /* keep drawing until it expires */
+  /* the next point must stay readable: if it is off screen or behind a panel, pin it to the edge with an arrow */
+  const half=w/2+8,x0=(wide?150:0)+half,x1=vw-half-(wide?320:0),y0=wide?150:96,y1=vh-(wide?150:140);
+  const free=q[0]>=half&&q[0]<=(wide&&q[1]<470?x1:vw-half)&&q[1]>=(wide?60:40)&&q[1]<=vh-(wide?130:100);
+  let x=q[0],ty=y,far=!free;
+  if(far){x=Math.max(x0,Math.min(x1,q[0]));ty=Math.max(y0,Math.min(y1,y))}
+  while(used.some(u=>Math.abs(u[0]-x)<(u[2]+w)/2+4&&Math.abs(u[1]-ty)<30))ty+=32;
+  t.el.classList.toggle('far',far);t.el.classList.toggle('below',low&&!far);
+  if(far)t.el.style.setProperty('--dir',Math.atan2(q[1]-ty,q[0]-x)+'rad');
+  t.el.style.visibility='visible';t.el.style.left=x+'px';t.el.style.top=(far?ty+30:q[1]+ty-y)+'px';used.push([x,ty,w])}
 }
 /* ---- time ---- */
 function drawMini(){

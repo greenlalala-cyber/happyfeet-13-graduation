@@ -11,6 +11,7 @@ body{background:#eef2e4;color:#25382b;font-family:"Noto Sans TC","PingFang TC","
 #labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
 .tag{position:absolute;transform:translate(-50%,-100%);margin-top:-30px;pointer-events:auto;cursor:pointer;background:#fffdf3f2;color:#23402c;border:2px solid #3f6b48;border-radius:20px;padding:2px 10px;font:800 13px/1.35 inherit;white-space:nowrap;box-shadow:0 4px 12px #1d3a2744;transition:transform .15s}
 .tag.below{transform:translate(-50%,0);margin-top:12px}.tag.below:hover{transform:translate(-50%,0) scale(1.12)}
+.tag.far{border-color:#e8652e}.tag.far::after{content:'➜';display:inline-block;margin-left:6px;color:#e8652e;transform:rotate(var(--dir))}
 .tag:hover{transform:translate(-50%,-100%) scale(1.12)}
 .tag small{font-weight:500;color:#6d7f68;margin-left:6px}
 .p{background:#fbfaf0ee;border:1px solid #c9d5b8;border-radius:16px;padding:11px 15px;box-shadow:0 10px 30px #1d3a2733}
